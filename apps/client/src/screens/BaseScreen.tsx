@@ -13,7 +13,8 @@ export function BaseScreen() {
       <h1>🪐 Моя база</h1>
       <p className="muted">
         {user ? `Пилот ${user.firstName}, добро пожаловать на станцию!` : 'Добро пожаловать на станцию!'}
-        {' '}Играй в Match-3, добывай ресурсы и улучшай здания.
+        {' '}Собирай кристаллы в «Звёздной добыче», сбивай станции в «Космическом бою»,
+        добывай ресурсы и улучшай здания.
       </p>
       {buildings.length === 0 ? (
         <p className="muted center">Здания загружаются…</p>
@@ -25,7 +26,7 @@ export function BaseScreen() {
         </div>
       )}
       <button className="btn btn-accent btn-block" onClick={() => setScreen('play')}>
-        ▶ Играть в Match-3
+        ▶ Играть
       </button>
     </div>
   );
