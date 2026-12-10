@@ -5,12 +5,12 @@ import { BaseScreen } from './screens/BaseScreen';
 import { PlayScreen } from './screens/PlayScreen';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { ResourceBar } from './components/ResourceBar';
+import { RulesModal } from './components/RulesModal';
 import { ShopModal } from './components/ShopModal';
 import { useGameStore } from './store/useGameStore';
 import { useUiStore } from './store/useUiStore';
 import { initTelegramApp } from './telegram/sdk';
 import { applyTelegramTheme } from './telegram/theme';
-import { useTelegram } from './telegram/useTelegram';
 
 const NAV: Array<{ id: 'base' | 'play' | 'leaderboard'; label: string; icon: string }> = [
   { id: 'base', label: 'База', icon: '🪐' },
@@ -19,12 +19,14 @@ const NAV: Array<{ id: 'base' | 'play' | 'leaderboard'; label: string; icon: str
 ];
 
 export function App() {
-  const { inTelegram } = useTelegram();
   const screen = useUiStore((s) => s.screen);
   const setScreen = useUiStore((s) => s.setScreen);
   const shopOpen = useUiStore((s) => s.shopOpen);
   const openShop = useUiStore((s) => s.openShop);
   const closeShop = useUiStore((s) => s.closeShop);
+  const rulesOpen = useUiStore((s) => s.rulesOpen);
+  const openRules = useUiStore((s) => s.openRules);
+  const closeRules = useUiStore((s) => s.closeRules);
   const toasts = useUiStore((s) => s.toasts);
   const dismissToast = useUiStore((s) => s.dismissToast);
   const progress = useGameStore((s) => s.progress);
@@ -44,15 +46,12 @@ export function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <span className="app-logo">🛰️ SPACE MATCH-3</span>
-        <button className="btn btn-ghost" onClick={openShop}>🛒 Магазин</button>
+        <span className="app-logo">🪐 ЗВЁЗДНАЯ БАЗА</span>
+        <span className="header-actions">
+          <button className="btn btn-ghost" onClick={openRules}>❓ Правила</button>
+          <button className="btn btn-ghost" onClick={openShop}>🛒 Магазин</button>
+        </span>
       </header>
-
-      {!inTelegram && (
-        <div className="dev-banner">
-          Dev-режим: открыто не в Telegram. Запросы идут с заголовком X-Dev-Telegram-Id.
-        </div>
-      )}
 
       <ResourceBar progress={progress} />
 
@@ -85,6 +84,7 @@ export function App() {
       </nav>
 
       <ShopModal open={shopOpen} onClose={closeShop} />
+      <RulesModal open={rulesOpen} onClose={closeRules} />
 
       <div className="toasts">
         {toasts.map((t) => (
