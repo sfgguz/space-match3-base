@@ -20,7 +20,7 @@ services:
     # db:deploy накатывает миграции на Render Postgres при каждом старте,
     # затем запускается сервер. PORT задаёт сам Render.
     startCommand: >-
-      pnpm --filter @space-match3/server db:deploy &&
+      pnpm --filter @space-match3/server exec prisma db push &&
       pnpm --filter @space-match3/server start
     healthCheckPath: /health
     envVars:
