@@ -1,0 +1,7 @@
+node_modules
+dist
+apps/*/dist
+apps/*/node_modules
+.env
+*.log
+.git

@@ -1,0 +1,67 @@
+# Render Blueprint: бесплатный деплой Space Match-3 + Base Builder.
+# Применение: в Render Dashboard -> New -> Blueprint -> подключить репозиторий
+# с этим файлом в корне. Ничего не деплоится само по себе.
+# BOT_TOKEN и URL фронта/бэкенда заполняются в дашборде Render
+# после первого деплоя, см. DEPLOY.md.
+# Имена сервисов ниже — примерные, их можно менять, но тогда
+# поправьте и значения-заглушки VITE_API_URL / CORS_ORIGIN.
+
+services:
+  # --- Бэкенд: Express + Prisma + Postgres ---
+  - type: web
+    name: space-match3-server
+    runtime: node
+    plan: free
+    # Монорепозиторий pnpm: команды выполняются из корня репозитория.
+    buildCommand: >-
+      corepack enable &&
+      corepack prepare pnpm@9.15.9 --activate &&
+      pnpm install --ignore-scripts --no-frozen-lockfile &&
+      pnpm --filter @space-match3/server db:generate &&
+      pnpm --filter @space-match3/server build
+    # db:deploy накатывает миграции на Render Postgres при каждом старте,
+    # затем запускается сервер. PORT задаёт сам Render.
+    startCommand: >-
+      pnpm --filter @space-match3/server db:deploy &&
+      pnpm --filter @space-match3/server start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: space-match3-db
+          property: connectionString
+      - key: BOT_TOKEN
+        # Плейсхолдер. Вставьте реальный токен из BotFather
+        # в Render Dashboard -> space-match3-server -> Environment.
+        # Без него /api/* вернут 401.
+        sync: false
+      - key: CORS_ORIGIN
+        # Замените на реальный URL фронта после его деплоя,
+        # например https://space-match3-client.onrender.com
+        # Можно перечислить несколько через запятую.
+        value: https://space-match3-client.onrender.com
+
+  # --- Фронт: React + Vite, статика ---
+  - type: static
+    name: space-match3-client
+    plan: free
+    buildCommand: >-
+      corepack enable &&
+      corepack prepare pnpm@9.15.9 --activate &&
+      pnpm install --ignore-scripts --no-frozen-lockfile &&
+      pnpm --filter @space-match3/client build
+    staticPublishPath: apps/client/dist
+    # VITE_API_URL вшивается в сборку на этапе build, поэтому
+    # сначала деплоим бэкенд, узнаём его URL, вставляем сюда
+    # и делаем Manual Deploy фронта. См. DEPLOY.md.
+    envVars:
+      - key: VITE_API_URL
+        value: https://space-match3-server.onrender.com/api
+
+databases:
+  - name: space-match3-db
+    plan: free
+    databaseName: space_match3
+    user: space
