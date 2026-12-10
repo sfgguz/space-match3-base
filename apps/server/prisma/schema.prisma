@@ -1,0 +1,109 @@
+// Prisma-схема: PostgreSQL. Сервер — источник правды о прогрессе.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BuildingType {
+  Reactor
+  Mine
+  Lab
+  Hangar
+}
+
+enum PaymentProvider {
+  STARS
+  TON
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id         String   @id @default(cuid())
+  telegramId BigInt   @unique
+  username   String?
+  firstName  String
+  lastName   String?
+  photoUrl   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  progress     PlayerProgress?
+  buildings    Building[]
+  matchResults MatchResult[]
+  payments     Payment[]
+
+  @@index([telegramId])
+}
+
+model PlayerProgress {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level       Int      @default(1)
+  xp          Int      @default(0)
+  energy      Int      @default(100)
+  metal       Int      @default(100)
+  crystal     Int      @default(20)
+  totalScore  Int      @default(0)
+  lastPlayedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([totalScore])
+}
+
+model Building {
+  id           String       @id @default(cuid())
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  buildingType BuildingType
+  level        Int          @default(1)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@unique([userId, buildingType])
+  @@index([userId])
+}
+
+model MatchResult {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  levelId      Int
+  score        Int
+  moves        Int
+  durationMs   Int
+  energyEarned Int      @default(0)
+  metalEarned  Int      @default(0)
+  crystalEarned Int     @default(0)
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([score])
+}
+
+model Payment {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider  PaymentProvider
+  productId String
+  amount    Int
+  currency  String          @default("XTR")
+  status    PaymentStatus   @default(PENDING)
+  payload   String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([userId, status])
+}
