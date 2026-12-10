@@ -1,35 +1,34 @@
-// Экран «Игра»: поле Match-3 на Phaser 3 (Шаг 4).
+// Экран «Игра»: поле «Звёздная добыча» на Phaser 3.
 // Phaser шлёт в React { score, moves, durationMs }, React отправляет
 // результат на сервер через useGameStore.submitMatch — награду считает
-// сервер. Тестовая кнопка оставлена маленькой внизу только для отладки.
+// сервер.
 import { useCallback, useRef, useState } from 'react';
 import { PhaserGame } from '../game/PhaserGame';
 import type { Match3GameOver, Match3Update } from '../game/scenes/Match3Scene';
 import { useGameStore } from '../store/useGameStore';
+import { useUiStore } from '../store/useUiStore';
+import { ShooterScreen } from './ShooterScreen';
 import { hapticImpact } from '../telegram/sdk';
 
 /** Античит сервера не принимает матч короче 10 сек — если игрок каким-то
  *  чудом уложится быстрее, ждём остаток до отправки (время идёт честно,
  *  от старта матча до вызова API). */
 const MIN_DURATION_MS = 10_000;
-const TEST_MATCH = { levelId: 1, score: 2400, moves: 18, durationMs: 45_000 };
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export function PlayScreen() {
+function MatchGame() {
   const [gameKey, setGameKey] = useState(0);
   const [liveScore, setLiveScore] = useState(0);
   const [liveMovesLeft, setLiveMovesLeft] = useState(25);
   const [gameOver, setGameOver] = useState<Match3GameOver | null>(null);
   const [lastReward, setLastReward] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [testBusy, setTestBusy] = useState(false);
   const submittedRef = useRef(false);
 
   const submitMatch = useGameStore((s) => s.submitMatch);
-  const submitTestMatch = useGameStore((s) => s.submitTestMatch);
 
   const handleUpdate = useCallback((update: Match3Update) => {
     setLiveScore(update.score);
@@ -76,25 +75,9 @@ export function PlayScreen() {
     setGameKey((k) => k + 1); // перемонтирует PhaserGame — новое поле
   };
 
-  const playTest = async () => {
-    if (testBusy) return;
-    hapticImpact('medium');
-    setTestBusy(true);
-    try {
-      const result = await submitTestMatch(TEST_MATCH);
-      if (result) {
-        setLastReward(
-          `+${result.reward.metal} 🔩 · +${result.reward.energy} ⚡ · +${result.reward.crystal} 💎 · +${result.reward.xp} XP`,
-        );
-      }
-    } finally {
-      setTestBusy(false);
-    }
-  };
-
   return (
     <div className="screen">
-      <h1>🎮 Match-3</h1>
+      <h1>💎 Звёздная добыча</h1>
       <p className="muted">Уровень 1 · Собери три в ряд и добывай ресурсы для базы.</p>
 
       <div className="game-hud">
@@ -123,13 +106,65 @@ export function PlayScreen() {
           )}
         </div>
       )}
+    </div>
+  );
+}
 
-      <button className="btn btn-ghost btn-block small" onClick={playTest} disabled={testBusy}>
-        {testBusy ? 'Отправка…' : '▶ Сыграть (тест, отладка)'}
+// Экран «Игра» — хаб с двумя играми: «Звёздная добыча» (матч-3)
+// и «Космический бой» (шутер). Награда в обеих играх считается сервером.
+export function PlayScreen() {
+  const [mode, setMode] = useState<'hub' | 'match' | 'shooter'>('hub');
+  const openRules = useUiStore((s) => s.openRules);
+
+  const pick = (next: 'match' | 'shooter') => {
+    hapticImpact('medium');
+    setMode(next);
+  };
+
+  if (mode === 'match') {
+    return (
+      <div className="screen">
+        <button className="btn btn-ghost" onClick={() => setMode('hub')}>← Все игры</button>
+        <MatchGame />
+      </div>
+    );
+  }
+
+  if (mode === 'shooter') {
+    return (
+      <div className="screen">
+        <button className="btn btn-ghost" onClick={() => setMode('hub')}>← Все игры</button>
+        <ShooterScreen />
+      </div>
+    );
+  }
+
+  return (
+    <div className="screen">
+      <h1>🎮 Игры</h1>
+      <p className="muted">Выбери игру — очки в обеих превращаются в ресурсы для базы.</p>
+
+      <button className="game-card" onClick={() => pick('match')}>
+        <span className="game-card-icon">💎</span>
+        <span className="game-card-body">
+          <span className="game-card-title">Звёздная добыча</span>
+          <span className="game-card-desc">25 ходов · собери три кристалла в ряд</span>
+        </span>
+        <span className="game-card-arrow">›</span>
       </button>
-      <p className="muted small center">
-        Тест: {TEST_MATCH.score} очков, {TEST_MATCH.moves} ходов. Награду считает сервер.
-      </p>
+
+      <button className="game-card" onClick={() => pick('shooter')}>
+        <span className="game-card-icon">🚀</span>
+        <span className="game-card-body">
+          <span className="game-card-title">Космический бой</span>
+          <span className="game-card-desc">45 секунд · сбивай станции и астероиды</span>
+        </span>
+        <span className="game-card-arrow">›</span>
+      </button>
+
+      <button className="btn btn-ghost btn-block" onClick={openRules}>
+        ❓ Правила игры
+      </button>
     </div>
   );
 }
