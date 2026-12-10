@@ -14,7 +14,7 @@ services:
     plan: free
     # Монорепозиторий pnpm: команды выполняются из корня репозитория.
     buildCommand: >-
-      pnpm install --ignore-scripts --no-frozen-lockfile &&
+      pnpm install --ignore-scripts --no-frozen-lockfile --prod=false &&
       pnpm --filter @space-match3/server db:generate &&
       pnpm --filter @space-match3/server build
     # db:deploy накатывает миграции на Render Postgres при каждом старте,
@@ -46,7 +46,7 @@ services:
     name: space-match3-client
     env: static
     buildCommand: >-
-      pnpm install --ignore-scripts --no-frozen-lockfile &&
+      pnpm install --ignore-scripts --no-frozen-lockfile --prod=false &&
       pnpm --filter @space-match3/client build
     staticPublishPath: apps/client/dist
     # VITE_API_URL вшивается в сборку на этапе build, поэтому
