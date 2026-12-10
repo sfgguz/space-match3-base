@@ -14,8 +14,6 @@ services:
     plan: free
     # Монорепозиторий pnpm: команды выполняются из корня репозитория.
     buildCommand: >-
-      corepack enable &&
-      corepack prepare pnpm@9.15.9 --activate &&
       pnpm install --ignore-scripts --no-frozen-lockfile &&
       pnpm --filter @space-match3/server db:generate &&
       pnpm --filter @space-match3/server build
@@ -48,8 +46,6 @@ services:
     name: space-match3-client
     env: static
     buildCommand: >-
-      corepack enable &&
-      corepack prepare pnpm@9.15.9 --activate &&
       pnpm install --ignore-scripts --no-frozen-lockfile &&
       pnpm --filter @space-match3/client build
     staticPublishPath: apps/client/dist
