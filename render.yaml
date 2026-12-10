@@ -10,7 +10,7 @@ services:
   # --- Бэкенд: Express + Prisma + Postgres ---
   - type: web
     name: space-match3-server
-    runtime: node
+    env: node
     plan: free
     # Монорепозиторий pnpm: команды выполняются из корня репозитория.
     buildCommand: >-
@@ -44,8 +44,9 @@ services:
         value: https://space-match3-client.onrender.com
 
   # --- Фронт: React + Vite, статика ---
-  - type: static
+  - type: web
     name: space-match3-client
+    env: static
     plan: free
     buildCommand: >-
       corepack enable &&
